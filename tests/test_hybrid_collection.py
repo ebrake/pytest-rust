@@ -1,5 +1,6 @@
 """Check hybrid collection parity and report lifecycle against pytest."""
 
+import json
 import os
 import subprocess
 import sys
@@ -35,6 +36,54 @@ def pytest_collect(root: Path, files: list[str]) -> list[str]:
 
 def collect(root: Path, *args: str) -> RtestResult:
     return run_rtest(["--collect-only", *args], cwd=str(root))
+
+
+def test_json_collection_with_fallback_and_partial_errors() -> None:
+    files = {
+        "test_dynamic.py": "import pytest\n@pytest.mark.parametrize('x', range(2))\ndef test_values(x): pass\n",
+        "test_bad.py": "def test_broken(\n",
+    }
+    with create_test_project(files) as root:
+        nodeid = "test_dynamic.py::test_values"
+        result = collect(root, "--json", "--fail-on-empty", "test_dynamic.py")
+        assert result.returncode == 0, result.output
+        report = json.loads(result.stdout)
+        assert report["nodeids"] == [nodeid]
+        assert report["errors"] == []
+        assert nodeid in [warning["cannot_expand_nodeid"] for warning in report["warnings"]]
+
+        result = collect(root, "--json", "--cannot-expand-report", "stderr", *files)
+        assert result.returncode == 1
+        assert f"rtest-cannot-expand: {nodeid}" in result.stderr
+        report = json.loads(result.stdout)
+        assert report["nodeids"] == [nodeid]
+        assert "test_bad.py" in report["errors"][0]["nodeid"]
+        assert report["errors"][0]["message"]
+
+
+def test_fail_on_empty_preserves_default_and_error_codes() -> None:
+    with create_test_project({"test_empty.py": "", "test_bad.py": "def test_broken(\n"}) as root:
+        for strict, expected in (([], 0), (["--fail-on-empty"], 5)):
+            result = collect(root, "--json", *strict, "test_empty.py")
+            assert result.returncode == expected, result.output
+            assert json.loads(result.stdout) == {"nodeids": [], "warnings": [], "errors": []}
+            for runner in ("native", "pytest"):
+                result = run_rtest(["--runner", runner, *strict, "test_empty.py"], cwd=str(root))
+                assert result.returncode == expected, result.output
+        for path, code in (("missing.py", 4), ("test_bad.py", 1)):
+            result = collect(root, "--json", "--fail-on-empty", path)
+            assert result.returncode == code, result.output
+            assert json.loads(result.stdout)["errors"]
+
+
+def test_json_requires_collection_and_respects_function_selection() -> None:
+    source = "import pytest\n@pytest.mark.parametrize('x', [1, 2])\ndef test_values(x): assert False\n"
+    with create_test_project({"test_cases.py": source}) as root:
+        invalid = run_rtest(["--json"], cwd=str(root))
+        assert invalid.returncode != 0 and "--collect-only" in invalid.stderr
+        result = collect(root, "--json", "--pytest-functions", "--quiet-collection")
+        assert result.returncode == 0, result.output
+        assert json.loads(result.stdout)["nodeids"] == ["test_cases.py::test_values"]
 
 
 def normalize_nodeid(nodeid: str) -> str:

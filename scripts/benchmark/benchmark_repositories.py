@@ -1,8 +1,8 @@
 """Measure rtest's static collection on fixed upstream source trees."""
 
 import argparse
+import json
 import platform
-import re
 import shlex
 import subprocess
 import sys
@@ -39,12 +39,12 @@ def checkout_repository(repository: Repository, destination: Path) -> None:
 def benchmark_repository(name: str, checkout: Path, output: Path) -> str:
     """Require a nonempty collection, then preserve Hyperfine's own reports."""
     command = [sys.executable, "-m", "rtest", "--collect-only", "tests"]
-    collection = subprocess.run(command, cwd=checkout, capture_output=True, text=True, timeout=300)
-    (output / f"{name}-collection.txt").write_text(collection.stdout + collection.stderr, encoding="utf-8")
+    collection = subprocess.run(
+        [*command, "--json", "--fail-on-empty"], cwd=checkout, stdout=subprocess.PIPE, text=True, timeout=300
+    )
+    (output / f"{name}-collection.json").write_text(collection.stdout, encoding="utf-8")
     collection.check_returncode()
-    match = re.search(r"^collected ([1-9][0-9]*) items?\b", collection.stdout, re.MULTILINE)
-    if match is None:
-        raise ValueError(f"{name}: expected a nonempty collection; see {output / f'{name}-collection.txt'}")
+    count = len(json.loads(collection.stdout)["nodeids"])
 
     report = output / f"{name}.md"
     subprocess.run(
@@ -67,7 +67,7 @@ def benchmark_repository(name: str, checkout: Path, output: Path) -> str:
         check=True,
         timeout=300,
     )
-    return f"## {name}\n\nCollected {match[1]} items.\n\n{report.read_text(encoding='utf-8')}\n"
+    return f"## {name}\n\nCollected {count} items.\n\n{report.read_text(encoding='utf-8')}\n"
 
 
 def main() -> None:

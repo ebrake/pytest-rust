@@ -37,7 +37,7 @@ impl From<std::io::Error> for CollectionError {
 }
 
 /// Collection warnings
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct CollectionWarning {
     pub file_path: String,
     pub line: usize,

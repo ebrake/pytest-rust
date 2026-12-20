@@ -9,8 +9,8 @@ Getting Started
 1. Fork the repository on GitHub
 2. Clone your fork locally::
 
-    git clone https://github.com/yourusername/rtest.git
-    cd rtest
+    git clone https://github.com/yourusername/rust-pytest.git
+    cd rust-pytest
 
 3. Initialize git submodules (required for ruff dependency)::
 
@@ -37,7 +37,7 @@ Development Workflow
 
 3. Run tests to ensure everything works::
 
-    uv run pytest tests/
+    uv run rtest tests/ --runner native -n 1
     cargo test
 
 4. Make your changes following our coding standards
@@ -46,7 +46,7 @@ Development Workflow
 
     uv run ruff format python/ tests/
     uv run ruff check python/ tests/
-    uv run mypy python/
+    uv run ty check python/ tests/ scripts/
     cargo fmt
     cargo clippy
 
@@ -59,7 +59,7 @@ Development Workflow
 Commit Messages
 --------------
 
-We use `Conventional Commits <https://www.conventionalcommits.org/>`_ for automated versioning:
+We use `Conventional Commits <https://www.conventionalcommits.org/>`_ for versioning:
 
 - ``feat: add new feature`` → minor version bump
 - ``fix: resolve bug`` → patch version bump  
@@ -74,7 +74,7 @@ Testing
 Run the full test suite::
 
     # Python tests
-    uv run pytest tests/ -v
+    uv run rtest tests/ --runner native -n 1
     
     # Rust tests
     cargo test
@@ -90,56 +90,10 @@ Release Process
 
 *This section is for maintainers only.*
 
-Overview
-~~~~~~~~
-
-rtest uses automated semantic versioning with ``python-semantic-release``. Releases are triggered by conventional commits and published automatically to PyPI.
-
-Setup Requirements
-~~~~~~~~~~~~~~~~~~
-
-Repository secrets (Settings → Secrets and variables → Actions):
-
-- ``PYPI_API_TOKEN``: From `PyPI Account Settings <https://pypi.org/manage/account/token/>`_
-- ``TEST_PYPI_API_TOKEN``: From `TestPyPI Account Settings <https://test.pypi.org/manage/account/token/>`_
-
-Branch Workflow
-~~~~~~~~~~~~~~~
-
-- ``main`` branch: Production releases → PyPI
-
-Releases
-~~~~~~~~~~~~~~~~~~~
-
-1. Merge to main::
-
-    git checkout main
-    git merge develop
-    git push origin main
-
-2. Release happens automatically:
-   - Version bumped in ``pyproject.toml``
-   - Changelog updated
-   - Git tag created
-   - GitHub release published
-   - Multi-platform wheels built
-   - Package published to PyPI
-
-Troubleshooting
-~~~~~~~~~~~~~~~
-
-**"No version to release"**: Ensure commits follow conventional format
-
-**Build failures**: Check Rust toolchain and Python environment::
-
-    rustup update
-    cargo check
-    uv run maturin build --release
-
-**Upload failures**: Check for existing versions::
-
-    uv pip index versions rtest
-    uv pip index versions --index-url https://test.pypi.org/simple/ rtest
+Update the package version, lockfiles and changelog together. The Python 3.15
+wheels workflow runs on main and uploads four platform wheels as artifacts.
+After CI passes, create a GitHub release at the tested commit and attach the
+wheels from that run. Keep the package and CLI named ``rtest``.
 
 Community
 ---------

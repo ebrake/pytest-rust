@@ -1,20 +1,22 @@
-# rtest
+# rust-pytest
 
-[![PyPI version](https://badge.fury.io/py/rtest.svg)](https://badge.fury.io/py/rtest)
-[![Python](https://img.shields.io/pypi/pyversions/rtest.svg)](https://pypi.org/project/rtest/)
+**rust-pytest** is a modern take on [rtest](https://github.com/hughhan1/rtest)
+for Python 3.15+, with a focus on better maintenance. The Python package and
+command are named `rtest`. Discover Python tests in Rust, export
+test IDs as JSON, and run pytest workers with a single progress display.
+
+Every push to `main` runs the test suite and builds wheels for Linux, macOS,
+and Windows. Each wheel gets an installation and import check before release.
+
+[![Python 3.15+](https://img.shields.io/badge/python-3.15%2B-blue)](https://github.com/ebrake/rust-pytest/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-A Python test runner built with Rust, featuring high-performance test collection and parallel test execution.
-
-> **⚠️ Development Status**: This project is in early development (v0.0.x). Expect bugs, breaking changes, and evolving
-> features as we work toward stability.
 
 ## Performance
 
 `rtest` discovers tests through static AST analysis without importing test modules. CI measures collection on fixed
 Click, Flask, and Pydantic source revisions using a release build, 3 warmups, and 20 measured runs.
 
-The [benchmark job](https://github.com/hughhan1/rtest/actions/workflows/ci.yml) publishes timings, collected test IDs,
+The [benchmark job](https://github.com/ebrake/rust-pytest/actions/workflows/ci.yml) publishes timings, collected test IDs,
 and raw Hyperfine reports. See [the benchmark guide](scripts/benchmark/README.md) to reproduce a run.
 
 Static discovery and pytest's import-based collection perform different work and can discover different tests.
@@ -25,13 +27,12 @@ or performance regressions across different CI machines.
 
 ### Installation
 
-```bash
-pip install rtest
-```
+Download the CPython 3.15 wheel for your platform from the [fork releases](https://github.com/ebrake/rust-pytest/releases).
+Install the downloaded file with `uv pip install path/to/wheel.whl`.
 
-_Requires Python 3.10+_
+_Requires Python 3.15+_
 
-Building from source requires Rust 1.97+ and the initialized Ruff submodule (`git submodule update --init`).
+Building from source requires Rust 1.98+ and the initialized Ruff submodule (`git submodule update --init`).
 
 ### Basic Usage
 
@@ -45,6 +46,71 @@ rtest --runner native
 # Run tests in parallel (4 workers)
 rtest --runner native -n 4
 ```
+
+### Test discovery in CI
+
+```bash
+rtest tests/ --collect-only --json --fail-on-empty > collection.json
+```
+
+`--json` requires `--collect-only`. Standard output contains one JSON object, even
+when a file fails to parse. Check the exit code before using a partial result.
+
+```json
+{"nodeids":["tests/test_api.py::test_login"],"warnings":[],"errors":[]}
+```
+
+`nodeids` lists selectors in discovery order. With `--pytest-functions`, each
+function appears once. Warnings include `file_path`, `line`, `message` and
+`cannot_expand_nodeid` (null when no fallback is needed). Errors include
+`nodeid` and `message`. JSON replaces the plain-text fallback lines on stdout.
+Use `--cannot-expand-report stderr` or a file path for a separate copy.
+
+`--fail-on-empty` works with collection and both runners. It changes an empty
+static collection from success to exit code 5. Collection errors still exit
+with 1 and missing paths with 4. Later pytest filtering follows pytest's rules.
+
+### Pytest function selection
+
+`rtest --runner pytest --pytest-functions` selects each discovered test
+function once and lets pytest expand its parametrizations. Use this mode when
+runtime values, custom ID hooks, or pytest's escaping rules prevent static
+parameter IDs from matching pytest. Fixtures and marker filtering remain
+pytest's responsibility. The mode selects all parameter variants of each
+function; explicit parameter selectors and the native runner are rejected.
+
+Large selector lists are passed through temporary pytest argument files, which
+remain available until the child process exits.
+
+Pass pytest marker filters through `--env PYTEST_ADDOPTS="-m critical"`.
+Workers with no matching tests do not fail a run when another worker selected
+tests; a globally empty selection retains pytest's exit code 5.
+
+Parallel pytest workers use separate temporary cache directories. Pytest's
+`cache` fixture remains available within each worker; cached values do not
+persist between parallel rtest invocations.
+Workers inherit stdout and stderr and use unbuffered Python output, so pytest
+progress and failures appear during execution. Worker startup messages identify
+the assigned selector counts; concurrent sessions can interleave their output.
+
+`--unified-output` combines parallel pytest results into one live pytest terminal
+reporter, with one collection count and final summary. Workers send serialized
+reports instead of printing separate session headers. Failures, captured output,
+warnings, skips, expected failures, and durations retain pytest's reporting.
+The reporter does not collect or execute tests itself. Uncaptured `-s` output
+still streams directly, and results appear as parallel tests finish.
+Workers also report entry into setup, call, and teardown before those phases
+finish. During quiet periods the reporter prints active worker counts and the
+longest-running phase every five seconds, including while other workers collect.
+Report files are tailed incrementally with bounded reads per worker so a large
+backlog cannot prevent another worker's activity from being displayed.
+The parent preserves pytest plugin autoload, including Sugar on interactive
+terminals. Only worker terminals are suppressed. Caller-supplied plugin exclusions
+such as `-p no:sugar` remain authoritative.
+
+`--quiet-collection` suppresses the static selector listing and parameter
+expansion warnings when embedding rtest in another CLI. Collection errors are
+still reported.
 
 ### Native Runner
 

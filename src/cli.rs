@@ -13,6 +13,8 @@ pub mod exit_codes {
     pub const TESTS_FAILED: i32 = 1;
     /// File or directory not found.
     pub const USAGE_ERROR: i32 = 4;
+    /// Empty collection with --fail-on-empty.
+    pub const NO_TESTS: i32 = 5;
 }
 
 /// Test runner backend to use.
@@ -48,6 +50,14 @@ pub struct Args {
     #[arg(long)]
     pub collect_only: bool,
 
+    /// Emit one JSON collection report on stdout
+    #[arg(long, requires = "collect_only")]
+    pub json: bool,
+
+    /// Exit with status 5 if static discovery finds no tests
+    #[arg(long)]
+    pub fail_on_empty: bool,
+
     /// Where to write pytest fallback nodeids: stdout, stderr, none, or a file path
     #[arg(long, default_value = "stdout")]
     pub cannot_expand_report: String,
@@ -55,6 +65,18 @@ pub struct Args {
     /// Test runner backend
     #[arg(long, value_enum, default_value = "pytest")]
     pub runner: Runner,
+
+    /// Select whole pytest functions and let pytest expand their parametrizations
+    #[arg(long)]
+    pub pytest_functions: bool,
+
+    /// Suppress static selectors and fallback warnings, while retaining collection errors
+    #[arg(long)]
+    pub quiet_collection: bool,
+
+    /// Combine pytest worker reports into one live terminal session
+    #[arg(long)]
+    pub unified_output: bool,
 
     /// Test files or directories to run
     #[arg(help = "Test files or directories to run")]
@@ -66,6 +88,7 @@ impl Args {
     /// Open before collection so a failed/empty run cannot leave a stale report.
     pub(crate) fn report_writer(&self) -> io::Result<Box<dyn Write>> {
         match self.cannot_expand_report.as_str() {
+            "stdout" if self.json => Ok(Box::new(io::sink())),
             "stdout" => Ok(Box::new(io::stdout())),
             "stderr" => Ok(Box::new(io::stderr())),
             "none" => Ok(Box::new(io::sink())),

@@ -7,7 +7,7 @@ static collection does not import or execute the upstream tests.
 
 ## Run locally
 
-Install Git, uv, Rust, and Hyperfine 1.20.0 (the version pinned in CI), then run from the project root:
+Install Git, uv, Rust, and Hyperfine 2.0.0 (the version pinned in CI), then run from the project root:
 
 ```bash
 git submodule update --init
@@ -26,7 +26,7 @@ check are outside the timing. Run on an idle machine for more stable results.
 The output directory must be new, to avoid mixing runs. It contains:
 
 - `summary.md`: timings, Python/platform details, source revisions, and collected item counts.
-- `<repository>-collection.txt`: the initial collection output, including test IDs.
+- `<repository>-collection.json` contains the initial test IDs, warnings and errors.
 - `<repository>.json` and `<repository>.md`: unmodified Hyperfine reports.
 
 Any checkout error, failed or empty collection, timeout, or failed timing command fails the job.

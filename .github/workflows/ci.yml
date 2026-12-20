@@ -16,7 +16,7 @@ jobs:
         # TODO(hughhan1): Add macOS runners back when budget allows
         # macos-13, macos-14 - currently disabled due to cost
         # As of July 2025, macOS runners cost 10x more than Linux runners
-        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+        python-version: ['3.15']
 
     steps:
     - uses: actions/checkout@v7.0.1
@@ -24,7 +24,7 @@ jobs:
         submodules: true
 
     - name: Set up Python
-      uses: actions/setup-python@v7.0.0
+      uses: actions/setup-python@v7.1.0
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -47,10 +47,10 @@ jobs:
       run: |
         if [ "${{ runner.os }}" = "Windows" ]; then
           .venv\\Scripts\\python -m pip install --upgrade pip
-          .venv\\Scripts\\pip install maturin pytest==9.1.1
+          .venv\\Scripts\\pip install maturin pytest==9.2.0
         else
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install maturin[patchelf] pytest==9.1.1
+          .venv/bin/pip install maturin[patchelf] pytest==9.2.0
         fi
       shell: bash
 
@@ -85,11 +85,11 @@ jobs:
       shell: bash
 
     - name: Set up uv for pytest compatibility checks
-      if: matrix.os == 'ubuntu-22.04' && matrix.python-version == '3.12'
-      uses: astral-sh/setup-uv@v10.3.0
+      if: matrix.os == 'ubuntu-22.04' && matrix.python-version == '3.15'
+      uses: astral-sh/setup-uv@v10.4.2
 
     - name: Compare hybrid collection with older pytest versions
-      if: matrix.os == 'ubuntu-22.04' && matrix.python-version == '3.12'
+      if: matrix.os == 'ubuntu-22.04' && matrix.python-version == '3.15'
       shell: bash
       run: |
         for version in 7.3.1 8.4.2; do
@@ -108,9 +108,9 @@ jobs:
         submodules: true
 
     - name: Set up Python
-      uses: actions/setup-python@v7.0.0
+      uses: actions/setup-python@v7.1.0
       with:
-        python-version: '3.14'
+        python-version: '3.15'
 
     - name: Set up Rust
       uses: dtolnay/rust-toolchain@stable
@@ -118,7 +118,7 @@ jobs:
         components: rustfmt, clippy
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.3.0
+      uses: astral-sh/setup-uv@v10.4.2
 
     - name: Run ruff format check
       run: uv run ruff format --check python/ tests/ scripts/
@@ -149,20 +149,20 @@ jobs:
         submodules: true
 
     - name: Set up Python
-      uses: actions/setup-python@v7.0.0
+      uses: actions/setup-python@v7.1.0
       with:
-        python-version: '3.14'
+        python-version: '3.15'
 
     - name: Set up Rust
       uses: dtolnay/rust-toolchain@stable
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.3.0
+      uses: astral-sh/setup-uv@v10.4.2
 
     - name: Install hyperfine
       uses: taiki-e/install-action@v2
       with:
-        tool: hyperfine@1.20.0
+        tool: hyperfine@2.0.0
 
     - name: Build release rtest
       run: |
