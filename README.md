@@ -1,14 +1,14 @@
-# rust-pytest
+# pytest-rust
 
-**rust-pytest** is a modern take on [rtest](https://github.com/hughhan1/rtest)
-for Python 3.15+, with a focus on better maintenance. The Python package and
+**pytest-rust** is a modern take on [rtest](https://github.com/hughhan1/rtest)
+for Python 3.15+, with a focus on better maintenance. The Python import and
 command are named `rtest`. Discover Python tests in Rust, export
 test IDs as JSON, and run pytest workers with a single progress display.
 
 Every push to `main` runs the test suite and builds wheels for Linux, macOS,
 and Windows. Each wheel gets an installation and import check before release.
 
-[![Python 3.15+](https://img.shields.io/badge/python-3.15%2B-blue)](https://github.com/ebrake/rust-pytest/releases)
+[![Python 3.15+](https://img.shields.io/badge/python-3.15%2B-blue)](https://github.com/ebrake/pytest-rust/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## Performance
@@ -16,7 +16,7 @@ and Windows. Each wheel gets an installation and import check before release.
 `rtest` discovers tests through static AST analysis without importing test modules. CI measures collection on fixed
 Click, Flask, and Pydantic source revisions using a release build, 3 warmups, and 20 measured runs.
 
-The [benchmark job](https://github.com/ebrake/rust-pytest/actions/workflows/ci.yml) publishes timings, collected test IDs,
+The [benchmark job](https://github.com/ebrake/pytest-rust/actions/workflows/ci.yml) publishes timings, collected test IDs,
 and raw Hyperfine reports. See [the benchmark guide](scripts/benchmark/README.md) to reproduce a run.
 
 Static discovery and pytest's import-based collection perform different work and can discover different tests.
@@ -27,10 +27,17 @@ or performance regressions across different CI machines.
 
 ### Installation
 
-Download the CPython 3.15 wheel for your platform from the [fork releases](https://github.com/ebrake/rust-pytest/releases).
-Install the downloaded file with `uv pip install path/to/wheel.whl`.
+Use a Python 3.15 environment and install the `pytest-rust` distribution.
 
-_Requires Python 3.15+_
+```bash
+uv pip install pytest-rust
+rtest --version
+```
+
+The [release wheels](https://github.com/ebrake/pytest-rust/releases) target CPython 3.15
+on Linux x86-64 and ARM64, Apple Silicon Macs and Windows x64. Use a separate
+environment from upstream `rtest` because both distributions provide the same
+Python import and command.
 
 Building from source requires Rust 1.98+ and the initialized Ruff submodule (`git submodule update --init`).
 

@@ -6,7 +6,7 @@ requires = [
 build-backend = "maturin"
 
 [project]
-name = "rtest"
+name = "pytest-rust"
 version = "1.0.0"
 description = "Python test runner built in Rust"
 readme = "README.md"
@@ -27,9 +27,9 @@ classifiers = [
 keywords = ["testing", "pytest", "rust", "performance"]
 
 [project.urls]
-Homepage = "https://github.com/ebrake/rust-pytest"
-Repository = "https://github.com/ebrake/rust-pytest.git"
-Issues = "https://github.com/ebrake/rust-pytest/issues"
+Homepage = "https://github.com/ebrake/pytest-rust"
+Repository = "https://github.com/ebrake/pytest-rust.git"
+Issues = "https://github.com/ebrake/pytest-rust/issues"
 
 [project.scripts]
 rtest = "rtest.__main__:main"

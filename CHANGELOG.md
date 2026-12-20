@@ -2,7 +2,7 @@
 
 ## 1.0.0 - 2026-12-20
 
-The first release of rust-pytest supports Python 3.15 and newer. The Python package and command are named `rtest`.
+The first release of pytest-rust supports Python 3.15 and newer. The Python import and command are named `rtest`.
 
 ### Test discovery and CI
 

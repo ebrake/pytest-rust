@@ -9,8 +9,8 @@ Getting Started
 1. Fork the repository on GitHub
 2. Clone your fork locally::
 
-    git clone https://github.com/yourusername/rust-pytest.git
-    cd rust-pytest
+    git clone https://github.com/yourusername/pytest-rust.git
+    cd pytest-rust
 
 3. Initialize git submodules (required for ruff dependency)::
 
@@ -93,7 +93,8 @@ Release Process
 Update the package version, lockfiles and changelog together. The Python 3.15
 wheels workflow runs on main and uploads four platform wheels as artifacts.
 After CI passes, create a GitHub release at the tested commit and attach the
-wheels from that run. Keep the package and CLI named ``rtest``.
+wheels from that run. Run ``publish.yml`` manually at the release tag to upload the
+verified GitHub release wheels to PyPI via the ``pypi`` environment.
 
 Community
 ---------
